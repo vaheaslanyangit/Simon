@@ -1,0 +1,596 @@
+{
+  "id": "repostVideoPstz1",
+  "name": "Repost a video (Postiz)",
+  "active": false,
+  "nodes": [
+    {
+      "id": "1b0f7c52-6f1e-4a51-9d0b-6a1f0c3e0a01",
+      "name": "Repost form",
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.6,
+      "position": [
+        0,
+        0
+      ],
+      "webhookId": "5f0e2a4c-2f7b-4f5e-9a59-3d7a6c1e2b11",
+      "parameters": {
+        "authentication": "n8nUserAuth",
+        "formTitle": "Repost a video",
+        "formDescription": "Give the video (MP4) and its caption. It goes to the channels you tick, through Postiz.",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Video",
+              "fieldName": "video",
+              "fieldType": "file",
+              "multipleFiles": false,
+              "acceptFileTypes": ".mp4",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Caption",
+              "fieldName": "caption",
+              "fieldType": "textarea",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "YouTube title",
+              "fieldName": "title",
+              "fieldType": "text",
+              "placeholder": "Empty: the caption's first sentence"
+            },
+            {
+              "fieldLabel": "Channels",
+              "fieldName": "channels",
+              "fieldType": "checkbox",
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "LinkedIn"
+                  },
+                  {
+                    "option": "X"
+                  },
+                  {
+                    "option": "Instagram"
+                  },
+                  {
+                    "option": "Threads"
+                  },
+                  {
+                    "option": "TikTok"
+                  },
+                  {
+                    "option": "YouTube"
+                  },
+                  {
+                    "option": "Facebook"
+                  }
+                ]
+              },
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "When",
+              "fieldName": "mode",
+              "fieldType": "radio",
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "Save as drafts in Postiz"
+                  },
+                  {
+                    "option": "Post now"
+                  }
+                ]
+              },
+              "requiredField": true
+            }
+          ]
+        },
+        "options": {
+          "path": "repost-video",
+          "buttonLabel": "Send",
+          "appendAttribution": false
+        }
+      }
+    },
+    {
+      "id": "1b0f7c52-6f1e-4a51-9d0b-6a1f0c3e0a02",
+      "name": "Repost API",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        0,
+        260
+      ],
+      "webhookId": "5f0e2a4c-2f7b-4f5e-9a59-3d7a6c1e2b12",
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "repost-video-api",
+        "authentication": "headerAuth",
+        "responseMode": "lastNode",
+        "responseData": "firstEntryJson",
+        "options": {}
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "repostApiKey0001",
+          "name": "Repost API key"
+        }
+      }
+    },
+    {
+      "id": "1b0f7c52-6f1e-4a51-9d0b-6a1f0c3e0a03",
+      "name": "Read the request",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        260,
+        120
+      ],
+      "parameters": {
+        "jsCode": "// Reads what came in, from the form or from the API, into one shape.\n// Postiz as this computer reaches it (Simon/postiz-app, port 4007).\nconst POSTIZ = 'http://localhost:4007/api';\nconst CHANNELS = ['linkedin', 'x', 'instagram', 'threads', 'tiktok', 'youtube', 'facebook'];\n\nconst item = $input.first();\nconst fromApi = item.json.body !== undefined && item.json.headers !== undefined;\nconst given = fromApi ? (item.json.body ?? {}) : item.json;\n\nconst text = (value) =>\n  (typeof value === 'string' ? value : Array.isArray(value) ? value.join(',') : value == null ? '' : String(value)).trim();\n\n// Platforms do not read markdown: a link becomes its address, bold becomes plain.\nconst plain = (value) =>\n  value\n    .replace(/\\[([^\\]]+)\\]\\((https?:\\/\\/[^)\\s]+)\\)/g, (_, label, url) => {\n      const bare = (s) => s.replace(/^https?:\\/\\//, '').replace(/\\/$/, '').toLowerCase();\n      return bare(label) === bare(url) ? url : `${label} ${url}`;\n    })\n    .replace(/\\*\\*([^*]+)\\*\\*/g, '$1')\n    .replace(/\\r\\n/g, '\\n')\n    .trim();\n\nconst caption = plain(text(given.caption));\nif (!caption) throw new Error('A caption is needed.');\n\nlet channels = given.channels;\nif (typeof channels === 'string') channels = channels.split(',');\nchannels = (Array.isArray(channels) ? channels : [])\n  .map((c) => text(c).toLowerCase().replace(/^twitter$/, 'x'))\n  .filter(Boolean);\nconst unknown = channels.filter((c) => c !== 'all' && !CHANNELS.includes(c));\nif (unknown.length) throw new Error(`Unknown channel: ${unknown.join(', ')}. Use any of: ${CHANNELS.join(', ')}.`);\nif (channels.length === 0 || channels.includes('all')) channels = [...CHANNELS];\n\n// Nothing goes public unless asked for in so many words.\nconst word = text(given.mode).toLowerCase();\nconst mode = word === 'now' || word === 'post now' ? 'now' : 'draft';\n\n// YouTube needs a title of 2 to 100 characters: the one given, or the caption's first sentence.\nconst firstSentence = caption.split('\\n').find((line) => line.trim()) ?? caption;\nlet title = text(given.title) || (firstSentence.match(/^.*?[.!?](\\s|$)/)?.[0] ?? firstSentence);\ntitle = title.trim().slice(0, 100);\nif (title.length < 2) title = 'New video';\n\nconst videoUrl = text(given.video_url ?? given.videoUrl);\nconst key = Object.keys(item.binary ?? {})[0];\nif (!key && !videoUrl) throw new Error('Give the video: an MP4 file, or a public video_url.');\n\nconst binary = {};\nif (key) {\n  const file = { ...item.binary[key] };\n  const isMp4 = file.mimeType === 'video/mp4' || /\\.mp4$/i.test(file.fileName ?? '') || file.fileExtension === 'mp4';\n  if (!isMp4) throw new Error(`Postiz takes MP4 videos only; this file is ${file.mimeType ?? 'of an unknown type'}.`);\n  file.mimeType = 'video/mp4';\n  if (!/\\.mp4$/i.test(file.fileName ?? '')) file.fileName = 'video.mp4';\n  binary.video = file;\n}\n\nreturn [\n  {\n    json: { postiz: POSTIZ, caption, title, channels, mode, videoUrl: key ? '' : videoUrl, source: fromApi ? 'api' : 'form' },\n    binary,\n  },\n];\n"
+      }
+    },
+    {
+      "id": "1b0f7c52-6f1e-4a51-9d0b-6a1f0c3e0a04",
+      "name": "Video as a link?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        500,
+        120
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "c1",
+              "leftValue": "={{ $json.videoUrl }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      }
+    },
+    {
+      "id": "1b0f7c52-6f1e-4a51-9d0b-6a1f0c3e0a05",
+      "name": "Upload from link",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        740,
+        0
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $json.postiz }}/public/v1/upload-from-url",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ url: $json.videoUrl }) }}",
+        "options": {
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true
+            }
+          },
+          "timeout": 900000
+        }
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "postizApiKey0001",
+          "name": "Postiz API key"
+        }
+      }
+    },
+    {
+      "id": "1b0f7c52-6f1e-4a51-9d0b-6a1f0c3e0a06",
+      "name": "Upload the video",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        740,
+        240
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $json.postiz }}/public/v1/upload",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "contentType": "multipart-form-data",
+        "bodyParameters": {
+          "parameters": [
+            {
+              "parameterType": "formBinaryData",
+              "name": "file",
+              "inputDataFieldName": "video"
+            }
+          ]
+        },
+        "options": {
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true
+            }
+          },
+          "timeout": 900000
+        }
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "postizApiKey0001",
+          "name": "Postiz API key"
+        }
+      }
+    },
+    {
+      "id": "1b0f7c52-6f1e-4a51-9d0b-6a1f0c3e0a07",
+      "name": "Channels in Postiz",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        980,
+        120
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $('Read the request').first().json.postiz }}/public/v1/integrations",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true
+            }
+          },
+          "timeout": 900000
+        }
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "postizApiKey0001",
+          "name": "Postiz API key"
+        }
+      }
+    },
+    {
+      "id": "1b0f7c52-6f1e-4a51-9d0b-6a1f0c3e0a08",
+      "name": "Build the post",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1220,
+        120
+      ],
+      "parameters": {
+        "jsCode": "// Builds one Postiz post for every connected channel that was chosen.\nconst req = $('Read the request').first().json;\nconst uploaded = (req.videoUrl ? $('Upload from link') : $('Upload the video')).first().json;\nconst listed = $('Channels in Postiz').first().json;\n\nconst fail = (message) => [{ json: { ready: false, message } }];\nconst said = (body) => JSON.stringify(body ?? '').slice(0, 300);\n\nif (uploaded.statusCode === 401 || listed.statusCode === 401) {\n  return fail('Postiz did not accept the API key. Copy the key from Postiz (Settings, Public API) into the n8n credential \"Postiz API key\".');\n}\nif (uploaded.statusCode >= 300 || !uploaded.body?.id || !uploaded.body?.path) {\n  return fail(`Postiz could not take the video (${uploaded.statusCode}): ${said(uploaded.body)}`);\n}\nif (listed.statusCode >= 300 || !Array.isArray(listed.body)) {\n  return fail(`Postiz did not list its channels (${listed.statusCode}): ${said(listed.body)}`);\n}\n\nconst FAMILY = {\n  linkedin: 'linkedin',\n  'linkedin-page': 'linkedin',\n  x: 'x',\n  instagram: 'instagram',\n  'instagram-standalone': 'instagram',\n  threads: 'threads',\n  tiktok: 'tiktok',\n  youtube: 'youtube',\n  facebook: 'facebook',\n};\nconst LABEL = { linkedin: 'LinkedIn', x: 'X', instagram: 'Instagram', threads: 'Threads', tiktok: 'TikTok', youtube: 'YouTube', facebook: 'Facebook' };\n// The longest text each takes. X allows more for paid accounts; 280 is safe for all.\nconst LIMIT = { x: 280, threads: 500, instagram: 2200, tiktok: 2200, linkedin: 3000, youtube: 5000, facebook: 60000 };\n\nconst live = listed.body.filter((channel) => !channel.disabled && FAMILY[channel.identifier]);\nconst chosen = live.filter((channel) => req.channels.includes(FAMILY[channel.identifier]));\nconst missing = req.channels.filter((family) => !live.some((channel) => FAMILY[channel.identifier] === family)).map((f) => LABEL[f]);\nif (chosen.length === 0) {\n  const connected = live.map((c) => `${LABEL[FAMILY[c.identifier]]} (${c.name})`).join(', ') || 'none';\n  return fail(`None of the chosen channels is connected in Postiz. Connected: ${connected}.`);\n}\n\n/** Whole sentences that fit, then the link, when the caption is too long. */\nfunction fit(caption, limit) {\n  if (caption.length <= limit) return { text: caption, cut: false };\n  const link = (caption.match(/https?:\\/\\/\\S+/g) ?? []).pop();\n  const tail = link ? `\\n\\n${link}` : '';\n  const room = limit - tail.length;\n  const flat = caption.replace(link ?? '\\u0000', '').replace(/\\s+/g, ' ').trim();\n  let kept = '';\n  for (const sentence of flat.match(/[^.!?]+[.!?]+(\\s|$)/g) ?? []) {\n    if ((kept + sentence).trim().length > room) break;\n    kept += sentence;\n  }\n  kept = kept.trim() || `${flat.slice(0, room - 1).trimEnd()}…`;\n  return { text: kept + tail, cut: true };\n}\n\n/** Postiz reads the text as its editor writes it: one paragraph a line. */\nconst escape = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');\nconst asHtml = (value) => value.split('\\n').map((line) => `<p>${escape(line.trim())}</p>`).join('');\n\nfunction settingsFor(family) {\n  switch (family) {\n    case 'youtube':\n      return { title: req.title, type: 'public', selfDeclaredMadeForKids: 'no', tags: [] };\n    case 'tiktok':\n      return {\n        title: req.title.slice(0, 90),\n        privacy_level: 'PUBLIC_TO_EVERYONE',\n        duet: true,\n        stitch: true,\n        comment: true,\n        autoAddMusic: 'no',\n        brand_content_toggle: false,\n        brand_organic_toggle: false,\n        content_posting_method: 'DIRECT_POST',\n      };\n    case 'x':\n      return { who_can_reply_post: 'everyone' };\n    case 'instagram':\n      return { post_type: 'post', collaborators: [] };\n    case 'linkedin':\n      return { post_as_images_carousel: false };\n    default:\n      return {};\n  }\n}\n\nconst media = [{ id: uploaded.body.id, path: uploaded.body.path }];\nconst shortened = new Set();\nconst posts = chosen.map((channel) => {\n  const family = FAMILY[channel.identifier];\n  const { text, cut } = fit(req.caption, LIMIT[family]);\n  if (cut) shortened.add(LABEL[family]);\n  return {\n    integration: { id: channel.id },\n    value: [{ content: asHtml(text), image: media }],\n    settings: settingsFor(family),\n  };\n});\n\nreturn [\n  {\n    json: {\n      ready: true,\n      body: { type: req.mode, shortLink: false, date: new Date().toISOString(), tags: [], posts },\n      targets: chosen.map((c) => ({ label: LABEL[FAMILY[c.identifier]], name: c.name, id: c.id })),\n      shortened: [...shortened],\n      missing,\n    },\n  },\n];\n"
+      }
+    },
+    {
+      "id": "1b0f7c52-6f1e-4a51-9d0b-6a1f0c3e0a09",
+      "name": "Ready to send?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        1460,
+        120
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "c2",
+              "leftValue": "={{ $json.ready }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      }
+    },
+    {
+      "id": "1b0f7c52-6f1e-4a51-9d0b-6a1f0c3e0a10",
+      "name": "Send to Postiz",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1700,
+        0
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Read the request').first().json.postiz }}/public/v1/posts",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.body) }}",
+        "options": {
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true
+            }
+          },
+          "timeout": 900000
+        }
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "postizApiKey0001",
+          "name": "Postiz API key"
+        }
+      }
+    },
+    {
+      "id": "1b0f7c52-6f1e-4a51-9d0b-6a1f0c3e0a11",
+      "name": "Sum up",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1940,
+        120
+      ],
+      "parameters": {
+        "jsCode": "// One answer, for the form's last page and for the API.\nconst req = $('Read the request').first().json;\nconst built = $('Build the post').first().json;\n\nlet ok = false;\nlet message = built.message ?? '';\nlet postiz = null;\n\nif (built.ready) {\n  const sent = $('Send to Postiz').first().json;\n  postiz = sent.body ?? null;\n  ok = sent.statusCode < 300;\n  const where = built.targets.map((t) => `${t.label} (${t.name})`).join(', ');\n  if (ok) {\n    message =\n      req.mode === 'now'\n        ? `Sent to Postiz to post now on ${where}. Each post's link appears in Postiz once it is live.`\n        : `Saved as drafts in Postiz for ${where}. Nothing is public yet: open Postiz to check and publish them.`;\n    if (built.shortened.length) message += ` The caption was shortened to fit ${built.shortened.join(', ')}.`;\n  } else {\n    message = `Postiz refused the post (${sent.statusCode}): ${JSON.stringify(sent.body ?? '').slice(0, 400)}`;\n  }\n  if (built.missing.length) message += ` Not connected in Postiz, so skipped: ${built.missing.join(', ')}.`;\n}\n\nreturn [{ json: { ok, mode: req.mode, message, channels: built.targets ?? [], postiz, source: req.source } }];\n"
+      }
+    },
+    {
+      "id": "1b0f7c52-6f1e-4a51-9d0b-6a1f0c3e0a12",
+      "name": "From the form?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        2180,
+        120
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "c3",
+              "leftValue": "={{ $json.source }}",
+              "rightValue": "form",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      }
+    },
+    {
+      "id": "1b0f7c52-6f1e-4a51-9d0b-6a1f0c3e0a13",
+      "name": "Show the result",
+      "type": "n8n-nodes-base.form",
+      "typeVersion": 1,
+      "position": [
+        2420,
+        0
+      ],
+      "webhookId": "5f0e2a4c-2f7b-4f5e-9a59-3d7a6c1e2b13",
+      "parameters": {
+        "operation": "completion",
+        "respondWith": "text",
+        "completionTitle": "={{ $json.ok ? ($json.mode === 'now' ? 'Posting' : 'Saved as drafts') : 'Not sent' }}",
+        "completionMessage": "={{ $json.message }}"
+      }
+    },
+    {
+      "id": "1b0f7c52-6f1e-4a51-9d0b-6a1f0c3e0a14",
+      "name": "Answer the API",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        2420,
+        240
+      ],
+      "parameters": {}
+    }
+  ],
+  "connections": {
+    "Repost form": {
+      "main": [
+        [
+          {
+            "node": "Read the request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Repost API": {
+      "main": [
+        [
+          {
+            "node": "Read the request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read the request": {
+      "main": [
+        [
+          {
+            "node": "Video as a link?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Video as a link?": {
+      "main": [
+        [
+          {
+            "node": "Upload from link",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Upload the video",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Upload from link": {
+      "main": [
+        [
+          {
+            "node": "Channels in Postiz",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Upload the video": {
+      "main": [
+        [
+          {
+            "node": "Channels in Postiz",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Channels in Postiz": {
+      "main": [
+        [
+          {
+            "node": "Build the post",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build the post": {
+      "main": [
+        [
+          {
+            "node": "Ready to send?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ready to send?": {
+      "main": [
+        [
+          {
+            "node": "Send to Postiz",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Sum up",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send to Postiz": {
+      "main": [
+        [
+          {
+            "node": "Sum up",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sum up": {
+      "main": [
+        [
+          {
+            "node": "From the form?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "From the form?": {
+      "main": [
+        [
+          {
+            "node": "Show the result",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Answer the API",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {},
+  "tags": []
+}

@@ -1,0 +1,23 @@
+# Node / build artifacts (just in case)
+node_modules/
+.next/
+dist/
+*.log
+
+# Env files (never commit secrets) — only the .env.example template is committed
+.env
+.env.local
+.env.*.local
+**/secrets.*
+**/*.secret
+**/*.secret.*
+
+# Paranoia: never commit any real docker-compose with inlined secrets
+docker-compose.local.yaml
+docker-compose.override.yaml
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

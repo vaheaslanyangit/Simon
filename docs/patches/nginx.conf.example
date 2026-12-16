@@ -1,0 +1,101 @@
+user                            www;
+worker_processes                auto; # it will be determinate automatically by the number of core
+
+events {
+    worker_connections          1024;
+}
+
+http {
+    include                     /etc/nginx/mime.types;
+    default_type                application/octet-stream;
+    sendfile                    on;
+    access_log                  /var/log/nginx/access.log;
+    client_max_body_size 2G;
+    server {
+        listen 5000;
+        listen 4007;
+        server_name _;
+        gzip on;
+        gzip_types text/plain text/css application/json application/javascript text/xml application/xml application/xml+rss text/javascript;
+
+        # CACHE_BUST_PATCHED
+        location = /__bust {
+            add_header Clear-Site-Data "\"cache\", \"storage\"" always;
+            add_header Content-Type text/html always;
+            add_header Cache-Control "no-store" always;
+            return 200 "<!doctype html><html><head><meta http-equiv=refresh content=\"1;url=/media?cb=v9\"><title>Clearing cache...</title></head><body style=font-family:sans-serif;padding:40px;background:#111;color:#eee><h2>Cache cleared. Reloading...</h2><p>Redirecting to /media in 1 second. If nothing happens, click <a href=/media?cb=v9 style=color:#69f>here</a>.</p></body></html>";
+        }
+
+        # No-cache for HTML so users never get stuck on stale page referencing dead chunks
+        location ~ \.(html|HTML)$ {
+            proxy_pass http://localhost:4200;
+            proxy_hide_header Cache-Control;
+            add_header Cache-Control "no-store, must-revalidate" always;
+        }
+
+        # STATIC_CACHE_BUST_V2 — strip Nextjs immutable so future patches are not stuck behind cache
+        location ~ ^/_next/static/ {
+            proxy_pass http://localhost:4200;
+            proxy_http_version 1.1;
+            proxy_set_header Host $host;
+            proxy_hide_header Cache-Control;
+            add_header Cache-Control "public, max-age=60, must-revalidate" always;
+        }
+
+        location /api/ {
+            proxy_pass http://localhost:3000/;
+            proxy_http_version 1.1;
+            proxy_set_header Host $host;
+            proxy_set_header X-Real-IP $remote_addr;
+            proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+            proxy_set_header X-Forwarded-Proto $scheme;
+            proxy_set_header Reload $http_reload;
+            proxy_set_header Onboarding $http_onboarding;
+            proxy_set_header Activate $http_activate;
+            proxy_set_header Auth $http_auth;
+            proxy_set_header Showorg $http_showorg;
+            proxy_set_header Impersonate $http_impersonate;
+            proxy_set_header Accept-Language $http_accept_language;
+        }
+
+        location /uploads/ {
+            alias /uploads/;
+            add_header X-Content-Type-Options "nosniff" always;
+            add_header Content-Security-Policy "default-src 'none'; img-src 'self'; media-src 'self'; style-src 'none'; script-src 'none'; frame-ancestors 'none'; sandbox" always;
+            types {
+                image/jpeg jpg jpeg;
+                image/png png;
+                image/gif gif;
+                image/webp webp;
+                image/avif avif;
+                image/bmp bmp;
+                image/tiff tif tiff;
+                video/mp4 mp4;
+            }
+            default_type application/octet-stream;
+        }
+
+        location / {
+            proxy_pass http://localhost:4200/;
+            proxy_http_version 1.1;
+            proxy_set_header Host $host;
+            proxy_set_header X-Real-IP $remote_addr;
+            proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+            proxy_set_header X-Forwarded-Proto $scheme;
+            proxy_set_header Reload $http_reload;
+            proxy_set_header Onboarding $http_onboarding;
+            proxy_set_header Activate $http_activate;
+            proxy_set_header Auth $http_auth;
+            proxy_set_header Showorg $http_showorg;
+            proxy_set_header Impersonate $http_impersonate;
+            proxy_set_header Accept-Language $http_accept_language;
+            proxy_set_header i18next $http_i18next;
+            # CB_QUERY_PATCHED — strip upstream encoding so sub_filter can read body
+            proxy_set_header Accept-Encoding "";
+            sub_filter_once off;
+            sub_filter_types text/html;
+            sub_filter "0j_64kli~9kte.js" "0j_64kli~9kte.js?cb=v4";
+            sub_filter "0b-678giqq.51.js" "0b-678giqq.51.js?cb=v4";
+        }
+    }
+}

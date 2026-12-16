@@ -1,0 +1,321 @@
+{
+  "id": "repostVideoBuffr",
+  "name": "Repost a video",
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {},
+  "tags": [],
+  "nodes": [
+    {
+      "id": "3f1c2a10-0000-4000-8000-000000000001",
+      "name": "On form submission",
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.6,
+      "position": [
+        -240,
+        16
+      ],
+      "webhookId": "8c3d6a1e-5b2f-4c7d-9e10-2a4b6c8d0e21",
+      "parameters": {
+        "authentication": "n8nUserAuth",
+        "formTitle": "Repost a video",
+        "formDescription": "Paste the caption and a direct link to the video. It posts at once to every channel.",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Caption",
+              "fieldName": "caption",
+              "fieldType": "textarea",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Video link",
+              "fieldName": "video_url",
+              "fieldType": "text",
+              "placeholder": "https://… direct link to the .mp4",
+              "requiredField": true
+            }
+          ]
+        },
+        "options": {
+          "path": "repost-video",
+          "buttonLabel": "Post",
+          "appendAttribution": false
+        }
+      }
+    },
+    {
+      "id": "3f1c2a10-0000-4000-8000-000000000002",
+      "name": "lunartechai",
+      "type": "@bufferapp/n8n-nodes-buffer.buffer",
+      "typeVersion": 1,
+      "position": [
+        176,
+        -208
+      ],
+      "parameters": {
+        "resource": "post",
+        "organizationId": "67786d4898a0ee6d1ef61862",
+        "channelId": "6a45eeb65ab6d2f106959762|linkedin",
+        "postText": "={{ $json.caption }}",
+        "attachmentType": "video",
+        "videoUrl": "={{ $json.video_url }}"
+      },
+      "credentials": {
+        "bufferApi": {
+          "id": "F2nQBKT0FAuJmvFU",
+          "name": "Buffer account"
+        }
+      }
+    },
+    {
+      "id": "3f1c2a10-0000-4000-8000-000000000003",
+      "name": "vahe-aslanyan-max",
+      "type": "@bufferapp/n8n-nodes-buffer.buffer",
+      "typeVersion": 1,
+      "position": [
+        400,
+        -208
+      ],
+      "parameters": {
+        "resource": "post",
+        "organizationId": "67786d4898a0ee6d1ef61862",
+        "channelId": "6a45eeb65ab6d2f106959761|linkedin",
+        "postText": "={{ $json.caption }}",
+        "attachmentType": "video",
+        "videoUrl": "={{ $json.video_url }}"
+      },
+      "credentials": {
+        "bufferApi": {
+          "id": "F2nQBKT0FAuJmvFU",
+          "name": "Buffer account"
+        }
+      }
+    },
+    {
+      "id": "3f1c2a10-0000-4000-8000-000000000004",
+      "name": "vahe-aslanyan-mini",
+      "type": "@bufferapp/n8n-nodes-buffer.buffer",
+      "typeVersion": 1,
+      "position": [
+        624,
+        -208
+      ],
+      "parameters": {
+        "resource": "post",
+        "organizationId": "67786d4898a0ee6d1ef61862",
+        "channelId": "6a45f01b5ab6d2f106959a5f|linkedin",
+        "postText": "={{ $json.caption }}",
+        "attachmentType": "video",
+        "videoUrl": "={{ $json.video_url }}"
+      },
+      "credentials": {
+        "bufferApi": {
+          "id": "F2nQBKT0FAuJmvFU",
+          "name": "Buffer account"
+        }
+      }
+    },
+    {
+      "id": "3f1c2a10-0000-4000-8000-000000000005",
+      "name": "x-lunartechlabs",
+      "type": "@bufferapp/n8n-nodes-buffer.buffer",
+      "typeVersion": 1,
+      "position": [
+        176,
+        16
+      ],
+      "parameters": {
+        "resource": "post",
+        "organizationId": "6828566434e87009ce3b5f4c",
+        "channelId": "6a462af05ab6d2f106968b78|twitter",
+        "postText": "={{ $json.caption }}",
+        "attachmentType": "video",
+        "videoUrl": "={{ $json.video_url }}"
+      },
+      "credentials": {
+        "bufferApi": {
+          "id": "5yUcGCWXHEJoViQM",
+          "name": "Buffer Vahe"
+        }
+      }
+    },
+    {
+      "id": "3f1c2a10-0000-4000-8000-000000000006",
+      "name": "x-vahe-aslanyan",
+      "type": "@bufferapp/n8n-nodes-buffer.buffer",
+      "typeVersion": 1,
+      "position": [
+        400,
+        16
+      ],
+      "parameters": {
+        "resource": "post",
+        "organizationId": "6828566434e87009ce3b5f4c",
+        "channelId": "6a462a735ab6d2f1069688c4|twitter",
+        "postText": "={{ $json.caption }}",
+        "attachmentType": "video",
+        "videoUrl": "={{ $json.video_url }}"
+      },
+      "credentials": {
+        "bufferApi": {
+          "id": "5yUcGCWXHEJoViQM",
+          "name": "Buffer Vahe"
+        }
+      }
+    },
+    {
+      "id": "3f1c2a10-0000-4000-8000-000000000007",
+      "name": "lafamilia",
+      "type": "@bufferapp/n8n-nodes-buffer.buffer",
+      "typeVersion": 1,
+      "position": [
+        624,
+        16
+      ],
+      "parameters": {
+        "resource": "post",
+        "organizationId": "6828566434e87009ce3b5f4c",
+        "channelId": "6a462b875ab6d2f106968e6b|linkedin",
+        "postText": "={{ $json.caption }}",
+        "attachmentType": "video",
+        "videoUrl": "={{ $json.video_url }}"
+      },
+      "credentials": {
+        "bufferApi": {
+          "id": "5yUcGCWXHEJoViQM",
+          "name": "Buffer Vahe"
+        }
+      }
+    },
+    {
+      "id": "3f1c2a10-0000-4000-8000-000000000008",
+      "name": "ig-lunartech",
+      "type": "@bufferapp/n8n-nodes-buffer.buffer",
+      "typeVersion": 1,
+      "position": [
+        176,
+        240
+      ],
+      "parameters": {
+        "resource": "post",
+        "organizationId": "67f2bf7a875753db44b21faf",
+        "channelId": "6a45f80b5ab6d2f10695c113|instagram",
+        "postText": "={{ $json.caption }}",
+        "attachmentType": "video",
+        "videoUrl": "={{ $json.video_url }}",
+        "instagramPostType": "reel",
+        "instagramShareToFeed": true
+      },
+      "credentials": {
+        "bufferApi": {
+          "id": "B9PWeBOacQtd2xfv",
+          "name": "Buffer IG, TikTok, Threads"
+        }
+      }
+    },
+    {
+      "id": "3f1c2a10-0000-4000-8000-000000000009",
+      "name": "tiktok-lunartech",
+      "type": "@bufferapp/n8n-nodes-buffer.buffer",
+      "typeVersion": 1,
+      "position": [
+        400,
+        240
+      ],
+      "parameters": {
+        "resource": "post",
+        "organizationId": "67f2bf7a875753db44b21faf",
+        "channelId": "68592e34acfb098c69cbb379|tiktok",
+        "postText": "={{ $json.caption }}",
+        "attachmentType": "video",
+        "videoUrl": "={{ $json.video_url }}"
+      },
+      "credentials": {
+        "bufferApi": {
+          "id": "B9PWeBOacQtd2xfv",
+          "name": "Buffer IG, TikTok, Threads"
+        }
+      }
+    },
+    {
+      "id": "3f1c2a10-0000-4000-8000-000000000010",
+      "name": "threads-lunartech",
+      "type": "@bufferapp/n8n-nodes-buffer.buffer",
+      "typeVersion": 1,
+      "position": [
+        624,
+        240
+      ],
+      "parameters": {
+        "resource": "post",
+        "organizationId": "67f2bf7a875753db44b21faf",
+        "channelId": "68592e49acfb098c69cd20bb|threads",
+        "postText": "={{ $json.caption }}",
+        "attachmentType": "video",
+        "videoUrl": "={{ $json.video_url }}"
+      },
+      "credentials": {
+        "bufferApi": {
+          "id": "B9PWeBOacQtd2xfv",
+          "name": "Buffer IG, TikTok, Threads"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "On form submission": {
+      "main": [
+        [
+          {
+            "node": "lunartechai",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "vahe-aslanyan-max",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "vahe-aslanyan-mini",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "x-lunartechlabs",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "x-vahe-aslanyan",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "lafamilia",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "ig-lunartech",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "tiktok-lunartech",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "threads-lunartech",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  }
+}

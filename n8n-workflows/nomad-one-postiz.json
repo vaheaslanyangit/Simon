@@ -1,0 +1,866 @@
+{
+  "id": "nomadOnePostiz01",
+  "name": "Nomad ONE (Postiz)",
+  "active": false,
+  "nodes": [
+    {
+      "id": "09542a77-ff83-48eb-a5a8-baa2343e84f3",
+      "name": "Note: Video in",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -1100,
+        520
+      ],
+      "parameters": {
+        "content": "## Video in\nThe form takes the caption and the video. The file goes to the public bucket nomad-one, and its link goes to every channel through Postiz.",
+        "width": 940,
+        "height": 300,
+        "color": 7
+      }
+    },
+    {
+      "id": "bd75da95-f0ad-40aa-93a1-f2ce828cee1d",
+      "name": "Note: LinkedIn",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        180,
+        -120
+      ],
+      "parameters": {
+        "content": "## LinkedIn\nProfiles and pages. vahe-aslanyan-mini, vahe-aslanyan-max, lafamilia, lunartechai.",
+        "width": 940,
+        "height": 300,
+        "color": 5
+      }
+    },
+    {
+      "id": "624a9f3a-60f5-4069-b656-f723c27d8e6f",
+      "name": "Note: X",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        180,
+        220
+      ],
+      "parameters": {
+        "content": "## X\nBoth accounts. x-vahe-aslanyan, x-lunartechlabs.",
+        "width": 460,
+        "height": 300,
+        "color": 1
+      }
+    },
+    {
+      "id": "a662d790-966b-4b50-b4bc-c43d33ff3ee7",
+      "name": "Note: Instagram",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        180,
+        560
+      ],
+      "parameters": {
+        "content": "## Instagram\nig-lunartech.",
+        "width": 220,
+        "height": 300,
+        "color": 3
+      }
+    },
+    {
+      "id": "204adff6-a450-4a29-a6b2-15ba6b614d60",
+      "name": "Note: TikTok",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        180,
+        900
+      ],
+      "parameters": {
+        "content": "## TikTok\ntiktok-lunartech.",
+        "width": 220,
+        "height": 300,
+        "color": 4
+      }
+    },
+    {
+      "id": "418e3f38-34a0-4a34-b378-dab11b46e692",
+      "name": "Note: Threads",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        180,
+        1240
+      ],
+      "parameters": {
+        "content": "## Threads\nthreads-lunartech.",
+        "width": 220,
+        "height": 300,
+        "color": 6
+      }
+    },
+    {
+      "parameters": {
+        "path": "nomad-one-postiz",
+        "formTitle": "Post to Nomad ONE (Postiz)",
+        "formDescription": "Add your caption and video, then submit to post immediately to all connected channels.",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Text",
+              "fieldType": "textarea",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Video",
+              "fieldType": "file",
+              "multipleFiles": false,
+              "acceptFileTypes": ".mp4,.mov,.webm",
+              "requiredField": true
+            }
+          ]
+        },
+        "responseMode": "lastNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.1,
+      "position": [
+        -1040,
+        640
+      ],
+      "id": "e02f1f8b-ef46-4fa4-a50e-c1f54e42bfe4",
+      "name": "On form submission",
+      "webhookId": "bbfbe027-b2b2-408b-8c84-2e594ead1511"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "56f8ba97-6a83-4ad4-9190-e4595f5ebca8",
+              "name": "objectName",
+              "value": "={{ 'uploads/' + Date.now() + '-' + $json.Video.filename }}",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -800,
+        640
+      ],
+      "id": "545896ab-ad79-44d1-980f-6ff32a61069e",
+      "name": "Prepare Object Name"
+    },
+    {
+      "parameters": {
+        "resource": "object",
+        "operation": "create",
+        "bucketName": "nomad-one",
+        "objectName": "={{ $json.objectName }}",
+        "createBinaryPropertyName": "Video",
+        "createData": {},
+        "createQuery": {},
+        "encryptionHeaders": {},
+        "requestOptions": {}
+      },
+      "type": "n8n-nodes-base.googleCloudStorage",
+      "typeVersion": 1,
+      "position": [
+        -560,
+        640
+      ],
+      "id": "d0d65905-1395-404b-bf0d-c5b67f2c90fb",
+      "name": "Create an object",
+      "credentials": {
+        "googleCloudStorageOAuth2Api": {
+          "id": "HU2bFZXonvEi74bW",
+          "name": "Google Cloud Storage account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "187a5eda-d971-4473-90a4-2e3fb272653c",
+              "name": "text",
+              "value": "={{ $('On form submission').item.json.Text.split('\\n').map(line => '<p>' + line.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;') + '</p>').join('') }}",
+              "type": "string"
+            },
+            {
+              "id": "322b6cb7-f2cc-472d-8a28-f3e7ed2899dc",
+              "name": "videoUrl",
+              "value": "={{ 'https://storage.googleapis.com/nomad-one/' + $json.name.split('/').map(s => encodeURIComponent(s)).join('/') }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -320,
+        640
+      ],
+      "id": "1ba9f4aa-7e8d-4060-b9d1-f5418049d6c8",
+      "name": "Finalize From Upload"
+    },
+    {
+      "parameters": {
+        "operation": "createPost",
+        "type": "now",
+        "shortLink": false,
+        "date": "={{ $now.toISO() }}",
+        "posts": {
+          "post": [
+            {
+              "integrationId": "",
+              "value": {
+                "contentItem": [
+                  {
+                    "content": "={{ $json.text }}",
+                    "image": {
+                      "imageItem": [
+                        {
+                          "id": "={{ $('Create an object').item.json.name }}",
+                          "path": "={{ $json.videoUrl }}"
+                        }
+                      ]
+                    }
+                  }
+                ]
+              },
+              "settings": {
+                "setting": [
+                  {
+                    "key": "post_as_images_carousel",
+                    "valueType": "boolean",
+                    "booleanValue": false
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-postiz.postiz",
+      "typeVersion": 1,
+      "position": [
+        240,
+        0
+      ],
+      "id": "73cbd775-5002-459f-b491-55457bacdb13",
+      "name": "vahe-aslanyan-mini",
+      "credentials": {
+        "postizApi": {
+          "id": "postizLocal00001",
+          "name": "Postiz (localhost:4007)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "createPost",
+        "type": "now",
+        "shortLink": false,
+        "date": "={{ $now.toISO() }}",
+        "posts": {
+          "post": [
+            {
+              "integrationId": "",
+              "value": {
+                "contentItem": [
+                  {
+                    "content": "={{ $json.text }}",
+                    "image": {
+                      "imageItem": [
+                        {
+                          "id": "={{ $('Create an object').item.json.name }}",
+                          "path": "={{ $json.videoUrl }}"
+                        }
+                      ]
+                    }
+                  }
+                ]
+              },
+              "settings": {
+                "setting": [
+                  {
+                    "key": "post_as_images_carousel",
+                    "valueType": "boolean",
+                    "booleanValue": false
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-postiz.postiz",
+      "typeVersion": 1,
+      "position": [
+        480,
+        0
+      ],
+      "id": "80fe27fa-261f-413b-ba12-94bd95a89cb7",
+      "name": "vahe-aslanyan-max",
+      "credentials": {
+        "postizApi": {
+          "id": "postizLocal00001",
+          "name": "Postiz (localhost:4007)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "createPost",
+        "type": "now",
+        "shortLink": false,
+        "date": "={{ $now.toISO() }}",
+        "posts": {
+          "post": [
+            {
+              "integrationId": "",
+              "value": {
+                "contentItem": [
+                  {
+                    "content": "={{ $json.text }}",
+                    "image": {
+                      "imageItem": [
+                        {
+                          "id": "={{ $('Create an object').item.json.name }}",
+                          "path": "={{ $json.videoUrl }}"
+                        }
+                      ]
+                    }
+                  }
+                ]
+              },
+              "settings": {
+                "setting": [
+                  {
+                    "key": "who_can_reply_post",
+                    "valueType": "string",
+                    "stringValue": "everyone"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-postiz.postiz",
+      "typeVersion": 1,
+      "position": [
+        240,
+        340
+      ],
+      "id": "58730e86-5185-4425-b72c-d9d7e9eae44f",
+      "name": "x-vahe-aslanyan",
+      "credentials": {
+        "postizApi": {
+          "id": "postizLocal00001",
+          "name": "Postiz (localhost:4007)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "createPost",
+        "type": "now",
+        "shortLink": false,
+        "date": "={{ $now.toISO() }}",
+        "posts": {
+          "post": [
+            {
+              "integrationId": "",
+              "value": {
+                "contentItem": [
+                  {
+                    "content": "={{ $json.text }}",
+                    "image": {
+                      "imageItem": [
+                        {
+                          "id": "={{ $('Create an object').item.json.name }}",
+                          "path": "={{ $json.videoUrl }}"
+                        }
+                      ]
+                    }
+                  }
+                ]
+              },
+              "settings": {
+                "setting": [
+                  {
+                    "key": "who_can_reply_post",
+                    "valueType": "string",
+                    "stringValue": "everyone"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-postiz.postiz",
+      "typeVersion": 1,
+      "position": [
+        480,
+        340
+      ],
+      "id": "73d79705-4973-4b8e-b39a-7f95f04f3f3d",
+      "name": "x-lunartechlabs",
+      "credentials": {
+        "postizApi": {
+          "id": "postizLocal00001",
+          "name": "Postiz (localhost:4007)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "createPost",
+        "type": "now",
+        "shortLink": false,
+        "date": "={{ $now.toISO() }}",
+        "posts": {
+          "post": [
+            {
+              "integrationId": "",
+              "value": {
+                "contentItem": [
+                  {
+                    "content": "={{ $json.text }}",
+                    "image": {
+                      "imageItem": [
+                        {
+                          "id": "={{ $('Create an object').item.json.name }}",
+                          "path": "={{ $json.videoUrl }}"
+                        }
+                      ]
+                    }
+                  }
+                ]
+              },
+              "settings": {
+                "setting": [
+                  {
+                    "key": "post_as_images_carousel",
+                    "valueType": "boolean",
+                    "booleanValue": false
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-postiz.postiz",
+      "typeVersion": 1,
+      "position": [
+        720,
+        0
+      ],
+      "id": "0cd7b5da-de36-4e45-95bf-29983ebe09c0",
+      "name": "lafamilia",
+      "credentials": {
+        "postizApi": {
+          "id": "postizLocal00001",
+          "name": "Postiz (localhost:4007)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "createPost",
+        "type": "now",
+        "shortLink": false,
+        "date": "={{ $now.toISO() }}",
+        "posts": {
+          "post": [
+            {
+              "integrationId": "",
+              "value": {
+                "contentItem": [
+                  {
+                    "content": "={{ $json.text }}",
+                    "image": {
+                      "imageItem": [
+                        {
+                          "id": "={{ $('Create an object').item.json.name }}",
+                          "path": "={{ $json.videoUrl }}"
+                        }
+                      ]
+                    }
+                  }
+                ]
+              },
+              "settings": {
+                "setting": [
+                  {
+                    "key": "post_type",
+                    "valueType": "string",
+                    "stringValue": "post"
+                  },
+                  {
+                    "key": "collaborators",
+                    "valueType": "json",
+                    "jsonValue": "[]"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-postiz.postiz",
+      "typeVersion": 1,
+      "position": [
+        240,
+        680
+      ],
+      "id": "d54bd563-59ca-4ec7-bb41-54e9f4c8b889",
+      "name": "ig-lunartech",
+      "credentials": {
+        "postizApi": {
+          "id": "postizLocal00001",
+          "name": "Postiz (localhost:4007)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "createPost",
+        "type": "now",
+        "shortLink": false,
+        "date": "={{ $now.toISO() }}",
+        "posts": {
+          "post": [
+            {
+              "integrationId": "",
+              "value": {
+                "contentItem": [
+                  {
+                    "content": "={{ $json.text }}",
+                    "image": {
+                      "imageItem": [
+                        {
+                          "id": "={{ $('Create an object').item.json.name }}",
+                          "path": "={{ $json.videoUrl }}"
+                        }
+                      ]
+                    }
+                  }
+                ]
+              },
+              "settings": {
+                "setting": [
+                  {
+                    "key": "privacy_level",
+                    "valueType": "string",
+                    "stringValue": "SELF_ONLY"
+                  },
+                  {
+                    "key": "duet",
+                    "valueType": "boolean",
+                    "booleanValue": true
+                  },
+                  {
+                    "key": "stitch",
+                    "valueType": "boolean",
+                    "booleanValue": true
+                  },
+                  {
+                    "key": "comment",
+                    "valueType": "boolean",
+                    "booleanValue": true
+                  },
+                  {
+                    "key": "autoAddMusic",
+                    "valueType": "string",
+                    "stringValue": "no"
+                  },
+                  {
+                    "key": "brand_content_toggle",
+                    "valueType": "boolean",
+                    "booleanValue": false
+                  },
+                  {
+                    "key": "brand_organic_toggle",
+                    "valueType": "boolean",
+                    "booleanValue": false
+                  },
+                  {
+                    "key": "content_posting_method",
+                    "valueType": "string",
+                    "stringValue": "DIRECT_POST"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-postiz.postiz",
+      "typeVersion": 1,
+      "position": [
+        240,
+        1020
+      ],
+      "id": "fd5082df-f3ba-4b97-9467-5de538bf6ee3",
+      "name": "tiktok-lunartech",
+      "credentials": {
+        "postizApi": {
+          "id": "postizLocal00001",
+          "name": "Postiz (localhost:4007)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "createPost",
+        "type": "now",
+        "shortLink": false,
+        "date": "={{ $now.toISO() }}",
+        "posts": {
+          "post": [
+            {
+              "integrationId": "",
+              "value": {
+                "contentItem": [
+                  {
+                    "content": "={{ $json.text }}",
+                    "image": {
+                      "imageItem": [
+                        {
+                          "id": "={{ $('Create an object').item.json.name }}",
+                          "path": "={{ $json.videoUrl }}"
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-postiz.postiz",
+      "typeVersion": 1,
+      "position": [
+        240,
+        1360
+      ],
+      "id": "e8126805-0f46-4f50-8f76-a5744763ecdf",
+      "name": "threads-lunartech",
+      "credentials": {
+        "postizApi": {
+          "id": "postizLocal00001",
+          "name": "Postiz (localhost:4007)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "createPost",
+        "type": "now",
+        "shortLink": false,
+        "date": "={{ $now.toISO() }}",
+        "posts": {
+          "post": [
+            {
+              "integrationId": "",
+              "value": {
+                "contentItem": [
+                  {
+                    "content": "={{ $json.text }}",
+                    "image": {
+                      "imageItem": [
+                        {
+                          "id": "={{ $('Create an object').item.json.name }}",
+                          "path": "={{ $json.videoUrl }}"
+                        }
+                      ]
+                    }
+                  }
+                ]
+              },
+              "settings": {
+                "setting": [
+                  {
+                    "key": "post_as_images_carousel",
+                    "valueType": "boolean",
+                    "booleanValue": false
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-postiz.postiz",
+      "typeVersion": 1,
+      "position": [
+        960,
+        0
+      ],
+      "id": "c09d529d-63d4-4796-8065-a81e9a6461d4",
+      "name": "lunartechai",
+      "credentials": {
+        "postizApi": {
+          "id": "postizLocal00001",
+          "name": "Postiz (localhost:4007)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "createPost",
+        "type": "now",
+        "shortLink": false,
+        "date": "={{ $now.toISO() }}",
+        "posts": {
+          "post": [
+            {
+              "integrationId": "",
+              "value": {
+                "contentItem": [
+                  {
+                    "content": "={{ $json.text }}",
+                    "image": {
+                      "imageItem": [
+                        {
+                          "id": "={{ $('Create an object').item.json.name }}",
+                          "path": "={{ $json.videoUrl }}"
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-postiz.postiz",
+      "typeVersion": 1,
+      "position": [
+        240,
+        1760
+      ],
+      "id": "dd03d085-424f-4db3-8eb3-9b0e4fcda933",
+      "name": "Create a post",
+      "credentials": {
+        "postizApi": {
+          "id": "postizLocal00001",
+          "name": "Postiz (localhost:4007)"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "On form submission": {
+      "main": [
+        [
+          {
+            "node": "Prepare Object Name",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Object Name": {
+      "main": [
+        [
+          {
+            "node": "Create an object",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create an object": {
+      "main": [
+        [
+          {
+            "node": "Finalize From Upload",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Finalize From Upload": {
+      "main": [
+        [
+          {
+            "node": "lunartechai",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "vahe-aslanyan-max",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "vahe-aslanyan-mini",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "x-vahe-aslanyan",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "x-lunartechlabs",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "lafamilia",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "ig-lunartech",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "tiktok-lunartech",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "threads-lunartech",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Create a post",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "pinData": {},
+  "tags": []
+}
